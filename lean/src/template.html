@@ -40,7 +40,7 @@ select,input[type=search],input[type=date],input[type=number]{background:var(--s
 .up{color:var(--red)}.dn{color:var(--grn)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 .chip{border:0;background:var(--s2);color:var(--mut);padding:6px 12px;border-radius:999px;cursor:pointer;font-weight:600;box-shadow:inset 0 0 0 1px var(--line)}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}
+.chip.on{background:var(--ink);color:var(--bg);box-shadow:none}.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}
 .tw{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
@@ -96,7 +96,7 @@ svg text{fill:var(--mut);font-size:10px}
 </aside>
 <div class="main">
 <div class="top"><div><h1 id="pt">Overview</h1></div>
- <div class="ctl"><div class="sub" id="asof"></div><select id="mon" aria-label="Month"></select><select id="reg" aria-label="Region"></select><button class="ic" id="rf" aria-label="Reload"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg></button></div></div>
+ <div class="ctl"><div class="sub" id="asof"></div><select id="mon" aria-label="Month"></select><select id="reg" aria-label="Region"></select><button class="chip" id="exb" aria-label="Exclude sites">Exclude sites</button><button class="ic" id="rf" aria-label="Reload"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg></button></div></div>
 <main>
 <section id="p-ov"></section><section id="p-op" hidden></section><section id="p-mp" hidden></section><section id="p-dy" hidden></section><section id="p-sh" hidden></section><section id="p-si" hidden></section><section id="p-rm" hidden></section>
 </main>
@@ -106,6 +106,12 @@ svg text{fill:var(--mut);font-size:10px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
 const RAW=/*DATA*/;
+// ---- Exclude sites: removed from every figure (actual, target, counts, shows, map). Saved in this browser.
+const EXK='dl_excluded_v1';let EX=new Set();try{EX=new Set(JSON.parse(localStorage.getItem(EXK)||'[]').map(Number))}catch(e){}
+const ALLS=(()=>{const m=new Map();for(const s of RAW.sites)m.set(s.k,{k:s.k,n:s.n,r:s.r,d:1});for(const[k,v]of Object.entries((RAW.regions||{sites:{}}).sites))if(!m.has(+k))m.set(+k,{k:+k,n:v.n,r:v.r,d:0});return[...m.values()].sort((x,y)=>x.r<y.r?-1:x.r>y.r?1:x.n<y.n?-1:1)})();
+if(EX.size){const dk=o=>{if(o)for(const k of EX)delete o[k]};RAW.sites=RAW.sites.filter(s=>!EX.has(s.k));
+ dk((RAW.shows||{}).v);dk((RAW.sessions||{}).v);dk((RAW.sessions||{}).a);dk((RAW.invoice||{}).v);dk((RAW.geo||{}).loc);dk((RAW.regions||{}).sites);
+ for(const m in ((RAW.budget||{}).m||{}))dk(RAW.budget.m[m]);for(const d in ((RAW.ops||{}).days||{}))dk(RAW.ops.days[d]);for(const d in ((RAW.ops||{}).z||{}))dk(RAW.ops.z[d])}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const nf=n=>Math.round(n).toLocaleString('en-US'),sg=n=>(n>0?'+':n<0?'−':'')+Math.abs(Math.round(n)).toLocaleString('en-US'),pc=n=>(n>0?'+':n<0?'−':'')+Math.abs(n*100).toFixed(1)+'%';
 const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],DW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -211,10 +217,10 @@ function openSite(k){const s=S.find(x=>x.k==k),o=mtd(s,2026,st.m,upTo()),p=prof[
  const gr=['we','th','ot'].map(g=>{const a=o.g[g][0],t=o.g[g][1];return`<tr><td>${GN[g]}</td><td>${nf(a)}</td><td>${nf(t)}</td><td class="${a>t?'up':'dn'}">${sg(a-t)}</td></tr>`}).join('');
  $('#mdb').innerHTML=`<button class="x" id="cl" aria-label="Close">✕</button><h2>${s.n}</h2><div class="sub">${s.r}${s.z?' · ZOEC':''} · ${['January','February','March','April','May','June','July','August','September','October','November','December'][st.m]} budget ${nf(budget(s,st.m)||0)} kWh</div>
  <div class="kpis" style="margin-top:14px"><div class="kpi"><div class="l">MTD actual</div><div class="v">${nf(o.a)}</div></div><div class="kpi"><div class="l">MTD target</div><div class="v">${nf(o.t)}</div></div><div class="kpi"><div class="l">Gap</div><div class="v ${o.gap>0?'up':'dn'}">${pc(o.pct)}</div></div></div>
- <button class="chip" id="hs" style="margin-top:12px">View monthly history 2025–2026 →</button>${chart(s)}<div class="note">Bars = actual kWh per day (red = above that day's target). Line = daily target.</div>
+ <button class="chip" id="hs" style="margin-top:12px">View monthly history 2025–2026 →</button> <button class="chip" id="hx" style="margin-top:12px">Exclude this site</button>${chart(s)}<div class="note">Bars = actual kWh per day (red = above that day's target). Line = daily target.</div>
  <div class="note">MTD target = month budget ÷ days in the month × days with a reading. The daily target line in the chart follows the weekly pattern.</div>
  <div class="note">Weekly pattern used: Sat–Sun ${Math.round(p.w*100)}% · Thu–Fri ${Math.round(p.t*100)}% · Mon–Wed ${Math.round(p.o*100)}% (blend of the cinema's own and the network pattern, ${Math.round(p.cf*100)}% own).</div>${f.length?`<div class="note"><span class="tag t-w">Check</span> ${f.join(' · ')}</div>`:''}`;
- $('#md').classList.add('on');$('#hs').onclick=()=>{st.ss=s.k;st.sq='';$('#md').classList.remove('on');show('si')};$('#cl').onclick=()=>$('#md').classList.remove('on')}
+ $('#md').classList.add('on');$('#hx').onclick=()=>{EX.add(s.k);applyEX()};$('#hs').onclick=()=>{st.ss=s.k;st.sq='';$('#md').classList.remove('on');show('si')};$('#cl').onclick=()=>$('#md').classList.remove('on')}
 $('#md').onclick=e=>{if(e.target.id=='md')$('#md').classList.remove('on')};
 // ----- daily
 function last7(s,i){let h='<span class="dots">';for(let j=i-6;j<=i;j++){const r=j>=0?dayRow(s,j):{gap:null};h+=`<i class="${r.gap==null?'':r.gap>0?'o':'g'}" title="${j>=0?fdd(D[j]):''}"></i>`}return h+'</span>'}
@@ -629,6 +635,22 @@ const PT={op:'Empty shows',ov:'Overview',mp:'Map',dy:'Daily',sh:'Shows',si:'Site
 function show(p){cur=p;$('#pt').textContent=PT[p];$('#mon').style.display=p=='op'?'none':'';$$('.nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p==p));['ov','op','mp','dy','sh','si','rm'].forEach(x=>$('#p-'+x).hidden=x!=p);V[p]();try{location.hash=p}catch(e){}}
 $$('.nav button').forEach(b=>b.onclick=()=>show(b.dataset.p));
 $('#rf').onclick=()=>location.reload();
+const saveEX=()=>{try{localStorage.setItem(EXK,JSON.stringify([...EX]))}catch(e){}};
+const applyEX=()=>{saveEX();location.reload()};
+function exOpen(q0){let q=q0||'';const draft=new Set(EX);
+ const draw=()=>{const L=ALLS.filter(s=>!q||(s.n+' '+s.r).toLowerCase().includes(q.toLowerCase()));
+ $('#mdb').innerHTML=`<h3 style="margin:0 0 4px">Exclude sites</h3><div class="note" style="margin:0 0 12px">Ticked sites are removed from every page: actual, target, gap, counts, shows and map. Saved in this browser only.</div>
+ <input id="exq" type="search" placeholder="Search site or region" value="${q.replace(/"/g,'&quot;')}" style="width:100%;box-sizing:border-box;margin-bottom:10px">
+ <div style="max-height:46vh;overflow:auto;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)">${L.map(s=>`<label style="display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer"><input type="checkbox" data-k="${s.k}" ${draft.has(s.k)?'checked':''}><span style="flex:1">${s.n}</span><span class="sub" style="font-size:12px">${s.r}${s.d?'':' · no data'}</span></label>`).join('')||'<div class="note" style="padding:12px">No match.</div>'}</div>
+ <div class="row" style="margin:14px 0 0;justify-content:space-between"><span class="sub">${draft.size} excluded</span><span style="display:flex;gap:8px"><button class="btn sec" id="exr">Clear all</button><button class="btn sec" id="exc">Cancel</button><button class="btn" id="exa">Apply</button></span></div>`;
+ $('#exq').oninput=e=>{q=e.target.value;const p=e.target.selectionStart;draw();const i=$('#exq');i.focus();i.setSelectionRange(p,p)};
+ $$('#mdb input[data-k]').forEach(i=>i.onchange=()=>{const k=+i.dataset.k;i.checked?draft.add(k):draft.delete(k);draw()});
+ $('#exr').onclick=()=>{draft.clear();draw()};$('#exc').onclick=()=>$('#md').classList.remove('on');
+ $('#exa').onclick=()=>{EX=draft;applyEX()}};
+ draw();$('#md').classList.add('on')}
+$('#exb').onclick=()=>exOpen();
+if(EX.size){const b=$('#exb');b.textContent='Excluded: '+EX.size;b.classList.add('on')}
+
 $('#mon').onchange=e=>{st.m=+e.target.value;st.sr='mtd';st.dd=Math.min(LAST,monthDays(2026,st.m).slice(-1)[0]);show(cur)};
 $('#reg').onchange=e=>{st.reg=e.target.value;show(cur)};
 const setTh=v=>{const r=document.documentElement;if(v=='auto')delete r.dataset.theme;else r.dataset.theme=v;$$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.th==v));try{localStorage.setItem('th',v)}catch(e){}if(window.Chart&&cur=='sh')renderSh();if(cur=='mp')renderMp()};
