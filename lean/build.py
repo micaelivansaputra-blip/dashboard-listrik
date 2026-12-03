@@ -9,6 +9,8 @@ ip=R/'data/invoice.json'
 if ip.exists():d['invoice']=json.load(open(ip))
 gp=R/'data/geo.json'
 if gp.exists():d['geo']=json.load(open(gp))
+bp=R/'data/budget_daily.json'
+if bp.exists():d['bd']=json.load(open(bp))
 for nm in('sessions','budget','regions','ops'):
     q=R/f'data/{nm}.json'
     if q.exists():d[nm]=json.load(open(q))
