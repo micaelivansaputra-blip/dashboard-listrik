@@ -119,7 +119,7 @@ const SH=RAW.shows||{months:[],v:{}};
 const D=RAW.dates.map(s=>new Date(s+'T00:00:00')),S=RAW.sites,N=D.length;
 const fd=d=>d.getDate()+' '+MN[d.getMonth()],fdd=d=>DW[d.getDay()]+' '+fd(d);
 // last day that most sites reported
-let LAST=N-1;for(;LAST>0;LAST--){if(S.filter(s=>s.v[LAST]!=null).length>=S.length*.7)break}
+let LAST=N-1;for(;LAST>0;LAST--){if(S.filter(s=>s.v[LAST]!=null).length>=S.length*.5)break}
 const ASOF=D[LAST];
 const grp=d=>{const w=d.getDay();return w==0||w==6?'we':w==4||w==5?'th':'ot'};
 const GN={we:'Sat–Sun',th:'Thu–Fri (new premiere)',ot:'Mon–Wed'};
